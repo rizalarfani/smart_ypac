@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "960464275520",
+    "project_id": "smart-ypac",
+    "storage_bucket": "smart-ypac.appspot.com"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:960464275520:android:9a05ad2072d944bad537a5",
+        "android_client_info": {
+          "package_name": "or.id.ypac.smart"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAP0S1-jPWSZoTiZs4R7vngz-_JNvbttEE"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
