@@ -5,6 +5,7 @@ import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
 import 'package:smart_ypac/app/domain/usecases/auth/login_usercase.dart';
 import 'package:smart_ypac/app/domain/usecases/auth/refresh_token_usecase.dart';
+import 'package:smart_ypac/app/services/notification_service.dart';
 import 'package:smart_ypac/app/utils/constant_utils.dart';
 import 'package:smart_ypac/app/utils/failure_utils.dart';
 import 'package:smart_ypac/injection.dart';
@@ -77,6 +78,9 @@ class LoginController extends GetxController {
           box.write('access_token', response.accessToken);
           box.write('refresh_token', response.refreshToken);
           box.write('expired', response.expiresAt);
+          // Tidak di-await: izin/token notifikasi tidak boleh menunda login.
+          // Login akun lain di device yang sama memindahkan token ke akun ini.
+          NotificationService.instance.registerDeviceToken();
           Get.offAllNamed(Routes.home);
         }
       },

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
 import 'package:get/get.dart';
+import 'package:smart_ypac/app/services/notification_service.dart';
 import 'package:smart_ypac/app/themes/colors_theme.dart';
 import 'package:smart_ypac/app/utils/currency_utils.dart';
 import 'package:smart_ypac/app/widgets/card_button_widget.dart';
@@ -137,6 +138,8 @@ class HomeView extends GetView<HomeController> {
             ),
           ),
         ),
+        _buildNotificationBell(),
+        const SizedBox(width: 4),
         Container(
           height: 62,
           width: 62,
@@ -161,6 +164,53 @@ class HomeView extends GetView<HomeController> {
           }),
         ),
       ],
+    );
+  }
+
+  /// Lonceng notifikasi dengan badge jumlah belum dibaca (maksimal "99+").
+  Widget _buildNotificationBell() {
+    return GestureDetector(
+      onTap: () => Get.toNamed(Routes.notification),
+      child: SizedBox(
+        height: 62,
+        width: 44,
+        child: Stack(
+          alignment: Alignment.center,
+          clipBehavior: Clip.none,
+          children: [
+            const Icon(Icons.notifications, size: 30, color: Colors.white),
+            Positioned(
+              top: 8,
+              right: 0,
+              child: Obx(() {
+                final count = NotificationService.instance.unreadCount.value;
+                if (count <= 0) return const SizedBox.shrink();
+                return Container(
+                  constraints: const BoxConstraints(
+                    minWidth: 18,
+                    minHeight: 18,
+                  ),
+                  padding: const EdgeInsets.symmetric(horizontal: 4),
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: ColorsTheme.dangerColor,
+                    borderRadius: BorderRadius.circular(9),
+                    border: Border.all(color: Colors.white, width: 1.5),
+                  ),
+                  child: Text(
+                    count > 99 ? '99+' : '$count',
+                    style: const TextStyle(
+                      fontSize: 10,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.white,
+                    ),
+                  ),
+                );
+              }),
+            ),
+          ],
+        ),
+      ),
     );
   }
 

@@ -11,7 +11,15 @@ import 'package:smart_ypac/app/data/repositories/auth_repository_impl.dart';
 import 'package:smart_ypac/app/data/repositories/billings_repository_imp.dart';
 import 'package:smart_ypac/app/data/repositories/cart_repository_implement.dart';
 import 'package:smart_ypac/app/data/repositories/history_billings_repository_implement.dart';
+import 'package:smart_ypac/app/data/datasource/remote/notification_remote_data_source.dart';
+import 'package:smart_ypac/app/data/repositories/notification_repository_impl.dart';
 import 'package:smart_ypac/app/data/repositories/transaction_repository_impl.dart';
+import 'package:smart_ypac/app/domain/repositories/notification_repository.dart';
+import 'package:smart_ypac/app/domain/usecases/notification/get_notifications_usecase.dart';
+import 'package:smart_ypac/app/domain/usecases/notification/get_unread_count_usecase.dart';
+import 'package:smart_ypac/app/domain/usecases/notification/mark_notification_read_usecase.dart';
+import 'package:smart_ypac/app/domain/usecases/notification/register_device_token_usecase.dart';
+import 'package:smart_ypac/app/domain/usecases/notification/remove_device_token_usecase.dart';
 import 'package:smart_ypac/app/domain/repositories/account_repository.dart';
 import 'package:smart_ypac/app/domain/repositories/auth_repository.dart';
 import 'package:smart_ypac/app/domain/repositories/billings_repository.dart';
@@ -76,6 +84,26 @@ void init() {
     () => GetDetailTransactionUsecase(repository: locator()),
   );
 
+  locator.registerLazySingleton(
+    () => RegisterDeviceTokenUsecase(repository: locator()),
+  );
+
+  locator.registerLazySingleton(
+    () => RemoveDeviceTokenUsecase(repository: locator()),
+  );
+
+  locator.registerLazySingleton(
+    () => GetNotificationsUsecase(repository: locator()),
+  );
+
+  locator.registerLazySingleton(
+    () => GetUnreadCountUsecase(repository: locator()),
+  );
+
+  locator.registerLazySingleton(
+    () => MarkNotificationReadUsecase(repository: locator()),
+  );
+
   // Register Repository
   locator.registerLazySingleton<AuthRepository>(
     () => AuthRepositoryImpl(remoteDataSource: locator()),
@@ -101,7 +129,15 @@ void init() {
     () => TransactionRepositoryImpl(remoteDataSource: locator()),
   );
 
+  locator.registerLazySingleton<NotificationRepository>(
+    () => NotificationRepositoryImpl(remoteDataSource: locator()),
+  );
+
   // register DataSource
+  locator.registerLazySingleton<NotificationRemoteDataSource>(
+    () => NotificationRemoteDataSourceImplement(),
+  );
+
   locator.registerLazySingleton<AuthRemoteDataSource>(
     () => AuthRemoteDataSourceImplement(),
   );

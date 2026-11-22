@@ -11,6 +11,7 @@ abstract class Routes {
   static const transaction = _Paths.transaction;
   static const cart = _Paths.cart;
   static const pdf = _Paths.pdfView;
+  static const notification = _Paths.notification;
 }
 
 abstract class _Paths {
@@ -23,4 +24,5 @@ abstract class _Paths {
   static const transaction = '/transaction';
   static const cart = '/cart';
   static const pdfView = '/pdf';
+  static const notification = '/notification';
 }

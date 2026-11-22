@@ -55,6 +55,8 @@ dependencies:
   flutter_native_splash: ^2.2.18
   image_gallery_saver_plus: ^5.0.0
   screenshot: ^3.0.0
+  firebase_messaging: ^14.7.10
+  flutter_local_notifications: ^17.2.4
 
 
 dev_dependencies:

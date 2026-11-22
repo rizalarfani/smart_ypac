@@ -2,6 +2,8 @@ import 'package:get/get.dart';
 import 'package:smart_ypac/app/modules/cart/bindings/cart_binding.dart';
 import 'package:smart_ypac/app/modules/cart/views/cart_view.dart';
 import 'package:smart_ypac/app/modules/login/middleware/auth_middleware.dart';
+import 'package:smart_ypac/app/modules/notification/bindings/notification_binding.dart';
+import 'package:smart_ypac/app/modules/notification/views/notification_view.dart';
 import 'package:smart_ypac/app/modules/pdf/bindings/pdf_binding.dart';
 import 'package:smart_ypac/app/modules/pdf/views/pdf_view.dart';
 
@@ -66,6 +68,11 @@ class AppPages {
       name: _Paths.pdfView,
       page: () => const PdfView(),
       binding: PdfBinding(),
+    ),
+    GetPage(
+      name: _Paths.notification,
+      page: () => const NotificationView(),
+      binding: NotificationBinding(),
     ),
   ];
 }

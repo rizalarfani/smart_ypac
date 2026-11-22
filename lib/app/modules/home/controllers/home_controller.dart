@@ -2,6 +2,7 @@ import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
 import 'package:smart_ypac/app/domain/usecases/auth/logout_usecase.dart';
 import 'package:smart_ypac/app/domain/usecases/billings/get_piutang_usecase.dart';
+import 'package:smart_ypac/app/services/notification_service.dart';
 import 'package:smart_ypac/app/utils/constant_utils.dart';
 import 'package:smart_ypac/injection.dart';
 
@@ -34,12 +35,30 @@ class HomeController extends GetxController {
     schoolLevel?.value = box.read('school_level');
     photoProfileUrl?.value = box.read('photo_profile');
     getPiutang();
+    // App dibuka dalam keadaan login: perbarui token (bisa berubah) dan
+    // `last_used_at` di backend. Tidak di-await dan tidak melempar error.
+    NotificationService.instance.registerDeviceToken();
+    NotificationService.instance.refreshUnreadCount();
 
     super.onInit();
   }
 
+  @override
+  void onReady() {
+    super.onReady();
+    // Home sudah tampil dan bisa menavigasi: tangani tap notifikasi yang
+    // membuka app dari kondisi terminated (hanya diproses sekali).
+    NotificationService.instance.handleInitialMessage();
+  }
+
   void logout() async {
     ConstantUtils.showLoadingDialog();
+    // Hapus token perangkat SEBELUM logout ke API dan sebelum JWT dibuang.
+    // Dibatasi waktu agar offline/lambat tidak menahan logout.
+    await NotificationService.instance.unregisterDeviceToken().timeout(
+      const Duration(seconds: 5),
+      onTimeout: () {},
+    );
     var result = await usercase.execute(box.read('access_token'));
     result.fold(
       (failure) {
