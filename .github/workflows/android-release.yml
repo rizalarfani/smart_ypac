@@ -1,0 +1,146 @@
+name: Android Release
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-release
+  cancel-in-progress: false
+
+env:
+  FLUTTER_VERSION: "3.38.10"
+
+jobs:
+  build:
+    name: Build .aab
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Baca versi dari pubspec.yaml
+        id: version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION=$(sed -nE 's/^version:[[:space:]]*([^[:space:]#]+).*/\1/p' pubspec.yaml)
+          if ! [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+\+[0-9]+$ ]]; then
+            echo "::error::Format version di pubspec.yaml harus x.y.z+n, ditemukan: '$VERSION'"
+            exit 1
+          fi
+          TAG="v$VERSION"
+
+          # Hanya "release not found" yang berarti versi baru; error lain harus menggagalkan job.
+          if OUTPUT=$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" 2>&1); then
+            echo "::notice::Release $TAG sudah ada, build dilewati. Naikkan version di pubspec.yaml untuk merilis."
+            echo "release=false" >> "$GITHUB_OUTPUT"
+          elif grep -q "release not found" <<< "$OUTPUT"; then
+            echo "release=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::error::Gagal memeriksa release $TAG: $OUTPUT"
+            exit 1
+          fi
+
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+
+      - name: Setup Java
+        if: steps.version.outputs.release == 'true'
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: gradle
+
+      - name: Setup Flutter
+        if: steps.version.outputs.release == 'true'
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      # android/gradle.properties meminta heap 8G, terlalu besar untuk runner.
+      # Pengaturan di GRADLE_USER_HOME menimpa pengaturan milik project.
+      - name: Batasi memori Gradle
+        if: steps.version.outputs.release == 'true'
+        run: |
+          mkdir -p "$HOME/.gradle"
+          echo "org.gradle.jvmargs=-Xmx4G -XX:MaxMetaspaceSize=1G -XX:ReservedCodeCacheSize=512m" >> "$HOME/.gradle/gradle.properties"
+
+      - name: Siapkan keystore
+        if: steps.version.outputs.release == 'true'
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          for NAME in ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD; do
+            if [ -z "${!NAME}" ]; then
+              echo "::error::Secret $NAME belum diisi di Settings > Secrets and variables > Actions."
+              exit 1
+            fi
+          done
+
+          KEYSTORE_PATH="$RUNNER_TEMP/upload-keystore.jks"
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_PATH"
+
+          # Backslash punya arti khusus di file .properties, jadi harus di-escape.
+          escape() { printf '%s' "$1" | sed 's/\\/\\\\/g'; }
+          {
+            printf 'storePassword=%s\n' "$(escape "$ANDROID_KEYSTORE_PASSWORD")"
+            printf 'keyPassword=%s\n' "$(escape "$ANDROID_KEY_PASSWORD")"
+            printf 'keyAlias=%s\n' "$(escape "$ANDROID_KEY_ALIAS")"
+            printf 'storeFile=%s\n' "$KEYSTORE_PATH"
+          } > android/key.properties
+
+      - name: Ambil dependency
+        if: steps.version.outputs.release == 'true'
+        run: flutter pub get --enforce-lockfile
+
+      - name: Build app bundle
+        if: steps.version.outputs.release == 'true'
+        run: flutter build appbundle --release
+
+      - name: Ganti nama file .aab
+        if: steps.version.outputs.release == 'true'
+        id: bundle
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          AAB="smart_ypac-$VERSION.aab"
+          cp build/app/outputs/bundle/release/app-release.aab "$AAB"
+          echo "file=$AAB" >> "$GITHUB_OUTPUT"
+
+      - name: Upload artifact
+        if: steps.version.outputs.release == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.bundle.outputs.file }}
+          path: ${{ steps.bundle.outputs.file }}
+          if-no-files-found: error
+
+      - name: Buat GitHub Release
+        if: steps.version.outputs.release == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.version.outputs.tag }}
+          AAB: ${{ steps.bundle.outputs.file }}
+        run: |
+          gh release create "$TAG" "$AAB" \
+            --target "$GITHUB_SHA" \
+            --title "$TAG" \
+            --generate-notes
+
+      - name: Hapus file signing
+        if: always()
+        run: rm -f android/key.properties "$RUNNER_TEMP/upload-keystore.jks"
