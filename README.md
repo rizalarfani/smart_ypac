@@ -25,3 +25,34 @@ Sistem ini dibangun menggunakan arsitektur _cross-platform_ dengan aplikasi _mob
 - **Web Server:** Nginx / Apache configured with secure reverse proxy
 
 ---
+
+## 📦 Rilis Android (GitHub Actions)
+
+Workflow [`android-release.yml`](.github/workflows/android-release.yml) berjalan setiap ada merge/push ke `main` (atau manual lewat **Actions → Android Release → Run workflow**). Hasilnya file `.aab` bertanda tangan yang dilampirkan ke **GitHub Release**. Upload ke Play Console dilakukan manual.
+
+### Secret yang dibutuhkan
+
+Isi di **Settings → Secrets and variables → Actions**:
+
+| Secret | Isi |
+|---|---|
+| `ANDROID_KEYSTORE_BASE64` | File keystore (upload key) dalam bentuk base64 |
+| `ANDROID_KEYSTORE_PASSWORD` | `storePassword` di `android/key.properties` |
+| `ANDROID_KEY_ALIAS` | `keyAlias` di `android/key.properties` |
+| `ANDROID_KEY_PASSWORD` | `keyPassword` di `android/key.properties` |
+
+Menyalin keystore sebagai base64 (macOS):
+
+```bash
+base64 -i path/ke/keystore.jks | pbcopy
+```
+
+### Cara merilis
+
+1. Naikkan `version:` di `pubspec.yaml`, misalnya `1.1.6+14` menjadi `1.1.7+15`. Angka setelah `+` (versionCode) harus lebih besar dari yang sudah ada di Play Console.
+2. Merge ke `main`.
+3. Unduh `.aab` dari halaman **Releases**, lalu upload ke Play Console.
+
+Jika Release untuk versi tersebut sudah ada, build dilewati.
+
+Workflow memakai Flutter `3.38.10`. Jika Flutter di komputer di-upgrade, ubah juga `FLUTTER_VERSION` di workflow.
