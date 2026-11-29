@@ -20,7 +20,7 @@ Sistem ini dibangun menggunakan arsitektur _cross-platform_ dengan aplikasi _mob
 ## 🛠️ Arsitektur & Teknologi
 
 - **Frontend (Mobile App):** Flutter SDK (Modern Target SDK 34, Android 13+) / Dart
-- **Backend & API:** PHP 7.4+ / CodeIgniter 3 (Restful API Architecture)
+- **Backend & API:** PHP 8.3+ / CodeIgniter 3 (Restful API Architecture)
 - **Database:** MySQL / MariaDB
 - **Web Server:** Nginx / Apache configured with secure reverse proxy
 
