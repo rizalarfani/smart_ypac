@@ -127,24 +127,10 @@ class TransactionController extends GetxController
   Future<bool> _handlePermission() async {
     if (Platform.isAndroid) {
       final androidInfo = await DeviceInfoPlugin().androidInfo;
-      int sdkVersion = androidInfo.version.sdkInt;
 
-      if (sdkVersion >= 33) {
-        // Android 13+ pakai permission READ_MEDIA_IMAGES
-        var photosPermission = await Permission.photos.request();
-        if (!photosPermission.isGranted) {
-          ConstantUtils.showToastDanger('Izin akses foto ditolak!');
-          return false;
-        }
-      } else if (sdkVersion >= 30) {
-        // Android 11 - 12
-        var permission = await Permission.storage.request();
-        if (!permission.isGranted) {
-          ConstantUtils.showToastDanger('Izin penyimpanan ditolak!');
-          return false;
-        }
-      } else {
-        // Android 10 ke bawah
+      // Android 10 ke atas menyimpan ke galeri lewat MediaStore tanpa izin.
+      // Hanya Android 9 ke bawah yang memerlukan izin penyimpanan.
+      if (androidInfo.version.sdkInt <= 28) {
         var permission = await Permission.storage.request();
         if (!permission.isGranted) {
           ConstantUtils.showToastDanger('Izin penyimpanan ditolak!');
